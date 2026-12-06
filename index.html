@@ -91,7 +91,7 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">声</span><span>Mandarin tones</span></div>
       <div class="head-actions">
         <select id="voice-picker" class="tool-button voice-picker" aria-label="Mandarin voice" title="Select a voice, then tap Listen to hear it.">
-          <option value="">Voice: Auto</option>
+          <option value="recorded">Voice: Recorded</option>
         </select>
         <button id="listen-button" class="tool-button primary" type="button">Listen</button>
         <button id="skip-button" class="tool-button" type="button">Skip</button>
@@ -219,9 +219,12 @@
     let soundEnabled = false;
     const picker = $("voice-picker");
     const voiceKey = "mandarin-voice";
-    let selectedVoice = "";
+    const clipSpans = {"龛":[0,0.96],"瓯":[0.96,0.935],"匾":[1.895,0.86],"黍":[2.755,0.96],"瓮":[3.715,0.935],"壑":[4.65,0.935],"砾":[5.585,0.885],"沼":[6.47,0.985],"泓":[7.455,0.935],"岬":[8.39,0.96],"椽":[9.35,0.985],"铆":[10.335,0.91],"翎":[11.245,0.935],"岑":[12.18,0.96],"缄默":[13.14,1.185],"嶙峋":[14.325,1.26],"蹒跚":[15.585,1.21],"步履":[16.795,1.11],"晦涩":[17.905,1.185],"斡旋":[19.09,1.21],"陡峭":[20.3,1.21],"倏忽":[21.51,1.235],"踉跄":[22.745,1.26],"踟蹰":[24.005,1.21],"蜷缩":[25.215,1.21],"窟窿":[26.425,1.185],"哆嗦":[27.61,1.21],"葫芦":[28.82,1.21],"疙瘩":[30.03,1.16],"嘀咕":[31.19,1.135],"脑袋":[32.325,1.185],"念叨":[33.51,1.185],"闹腾":[34.695,1.16],"峥嵘":[35.855,1.21],"戈壁":[37.065,1.135],"冰雹":[38.2,1.21],"沟壑":[39.41,1.21],"苔藓":[40.62,1.21],"芦苇":[41.83,1.185],"鸬鹚":[43.015,1.21],"鸿鹄":[44.225,1.21],"鳞片":[45.435,1.235],"浅滩":[46.67,1.26],"琥珀":[47.93,1.185],"荆棘":[49.115,1.26],"瓦砾":[50.375,1.16],"峡谷":[51.535,1.235],"苍穹":[52.77,1.285],"霓虹":[54.055,1.185],"帷幕":[55.24,1.11],"桅杆":[56.35,1.16],"墨砚":[57.51,1.185],"青蒿":[58.695,1.21],"蒿草":[59.905,1.26],"手杖":[61.165,1.185],"稻穗":[62.35,1.21],"旷野":[63.56,1.235],"犄角":[64.795,1.21],"篝火":[66.005,1.21],"柚木":[67.215,1.135],"煤渣":[68.35,1.135],"茅檐":[69.485,1.21],"旌旗":[70.695,1.235],"胭脂":[71.93,1.26],"绸缎":[73.19,1.235],"纺锤":[74.425,1.26],"釉彩":[75.685,1.235],"冶炼":[76.92,1.16],"熔炉":[78.08,1.21],"戍卫":[79.29,1.16],"雾凇":[80.45,1.185],"泥沼":[81.635,1.185],"藤蔓":[82.82,1.185],"皱褶":[84.005,1.21],"镌刻":[85.215,1.21],"秸秆":[86.425,1.16],"涟漪":[87.585,1.185],"涡流":[88.77,1.21],"汲取":[89.98,1.235],"迂回":[91.215,1.235],"逡巡":[92.45,1.26],"俯瞰":[93.71,1.185],"瞥见":[94.895,1.185],"凝眸":[96.08,1.16],"酝酿":[97.24,1.185],"揣测":[98.425,1.26],"缜密":[99.685,1.185],"绵亘":[100.87,1.185],"盘桓":[102.055,1.26],"蹉跎":[103.315,1.21],"踯躅":[104.525,1.21],"惆怅":[105.735,1.26],"孑然":[106.995,1.16],"恻隐":[108.155,1.21],"羁绊":[109.365,1.16],"颓靡":[110.525,1.21],"嗫嚅":[111.735,1.16],"喑哑":[112.895,1.185]};
+    const recordedVoice = "recorded";
+    let selectedVoice = recordedVoice;
+    let audioPack, clipSource;
     let mandarinVoices = [];
-    try { selectedVoice = window.localStorage.getItem(voiceKey) || ""; } catch {}
+    try { selectedVoice = window.localStorage.getItem(voiceKey) ?? recordedVoice; } catch {}
 
     function refreshVoicePicker() {
       const engine = window.speechSynthesis;
@@ -246,11 +249,14 @@
         option.textContent = `${voice.name} (${voice.lang})`;
         return option;
       });
-      picker.replaceChildren(auto, ...options);
-      picker.value = mandarinVoices.some(voice => voice.voiceURI === selectedVoice) ? selectedVoice : "";
-      picker.disabled = checking || !mandarinVoices.length;
+      const recorded = document.createElement("option");
+      recorded.value = recordedVoice;
+      recorded.textContent = "Voice: Recorded";
+      picker.replaceChildren(recorded, auto, ...options);
+      picker.value = selectedVoice === "" || mandarinVoices.some(voice => voice.voiceURI === selectedVoice) ? selectedVoice : recordedVoice;
+      picker.disabled = checking;
       picker.title = mandarinVoices.length ? "Select a voice, then tap Listen to hear it." :
-        "Your browser hasn't listed a Mandarin voice. The quiz will use its system default.";
+        "Use the included Mandarin clips or your browser’s system voice.";
     }
 
     picker.addEventListener("change", () => {
@@ -263,7 +269,7 @@
       soundEnabled = true;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
-      if (audioContext?.state === "suspended") audioContext.resume().catch(() => {});
+      if (audioContext && audioContext.state !== "running") audioContext.resume().catch(() => {});
     }
     function playFeedback(success) {
       if (!audioContext) return;
@@ -294,12 +300,57 @@
       ++speechVersion;
       clearTimeout(speechTimer);
       utterance = null;
+      if (clipSource) {
+        const playing = clipSource;
+        clipSource = null;
+        playing.onended = null;
+        try { playing.stop(); } catch {}
+        playing.disconnect();
+      }
       window.speechSynthesis?.cancel();
     }
     function speakWord(done) {
       cancelSpeech();
-      const engine = window.speechSynthesis;
       const version = speechVersion;
+      const span = clipSpans?.[current[0]];
+      if (picker.value !== recordedVoice || !audioContext || !span) {
+        speakWithBrowser(done, version);
+        return;
+      }
+      if (!audioPack) {
+        audioPack = (async () => {
+          const response = await fetch("mandarin-v1.mp3");
+          if (!response.ok) throw new Error("Mandarin audio unavailable");
+          return audioContext.decodeAudioData(await response.arrayBuffer());
+        })();
+        audioPack.catch(() => { audioPack = null; });
+      }
+      function fallback() {
+        if (version !== speechVersion) return;
+        cancelSpeech();
+        speakWithBrowser(done, speechVersion);
+      }
+      speechTimer = setTimeout(fallback, 4500);
+      audioPack.then(buffer => {
+        if (version !== speechVersion) return;
+        if (audioContext.state !== "running") throw new Error("Audio not available");
+        clearTimeout(speechTimer);
+        const [offset, duration] = span;
+        const source = audioContext.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioContext.destination);
+        source.onended = () => {
+          if (version !== speechVersion) return;
+          cancelSpeech();
+          done?.();
+        };
+        clipSource = source;
+        source.start(0, offset, duration);
+      }).catch(fallback);
+    }
+
+    function speakWithBrowser(done, version) {
+      const engine = window.speechSynthesis;
       function finish() {
         if (version !== speechVersion) return;
         cancelSpeech();
@@ -346,7 +397,7 @@
       cancelSpeech();
       checking = false;
       $("listen-button").disabled = false;
-      picker.disabled = !mandarinVoices.length;
+      picker.disabled = false;
       current = nextItem();
       const [word, targetTones] = current;
       answers = targetTones.map(() => null);
