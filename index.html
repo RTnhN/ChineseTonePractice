@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09110f">
-  <meta name="description" content="Practice Mandarin tones by listening and choosing the pinyin for each character.">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Practice Mandarin tones by listening and identifying the tone of each character.">
   <title>Chinese Tone Practice</title>
   <style>
     :root {
       color-scheme: dark;
-      --ink: #e7f1ec;
-      --muted: #9aaca4;
-      --line: #2a3a34;
-      --surface: #121d19;
-      --surface-raised: #192722;
-      --green: #77e0aa;
-      --green-dark: #0c2017;
-      --green-soft: #173c2a;
-      --red: #ff786d;
-      --red-soft: #401f1e;
-      --gold: #e7bf70;
+      --ink: #ffffff;
+      --muted: #b8b8b8;
+      --line: #555555;
+      --surface: #101010;
+      --surface-raised: #191919;
+      --accent: #ffffff;
+      --inverted-ink: #000000;
+      --revealed: #242424;
+      --wrong-ink: #ffffff;
+      --wrong-surface: #000000;
+      --neutral: #ffffff;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-    body { min-width: 320px; min-height: 100%; color: var(--ink); background: #09110f; }
+    body { min-width: 320px; min-height: 100%; color: var(--ink); background: #000000; }
     button { font: inherit; }
     .page {
       display: flex; flex-direction: column; gap: 8px;
@@ -33,12 +33,12 @@
     }
     .toolbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; min-height: 44px; gap: 8px; }
     .brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
-    .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #092016; background: var(--green); font: 19px "Noto Serif SC", "Songti SC", serif; }
+    .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #000000; background: var(--accent); font: 19px "Noto Serif SC", "Songti SC", serif; }
     .head-actions { display: flex; gap: 7px; }
     .tool-button { min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); font-size: 14px; font-weight: 650; cursor: pointer; touch-action: manipulation; }
-    .tool-button.primary { color: #092016; border-color: var(--green); background: var(--green); }
+    .tool-button.primary { color: #000000; border-color: var(--accent); background: var(--accent); }
     .tool-button:active, .choice:active { transform: scale(.985); }
-    button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .grid {
       flex: 1 1 auto; min-height: 0;
       display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
@@ -49,20 +49,27 @@
       min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center;
       border: 1px solid var(--line); border-radius: 15px; background: var(--surface);
     }
-    .char-cell { border-color: #31453b; background: linear-gradient(145deg, #172722, #101b17); }
+    .char-cell { border-color: #555555; background: #101010; }
     .hanzi { font: 500 clamp(62px, 13vh, 104px)/1 "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; }
-    .answer-cell { color: var(--green); background: #101915; font-size: clamp(20px, 4vh, 28px); font-weight: 700; letter-spacing: .02em; }
-    .answer-cell.hidden { color: #53675d; letter-spacing: .16em; }
-    .answer-cell.revealed { border-color: #397451; background: var(--green-soft); }
+    .answer-cell { color: var(--accent); background: #101010; font-size: clamp(20px, 4vh, 28px); font-weight: 700; letter-spacing: .02em; }
+    .answer-cell.hidden { color: #aaaaaa; letter-spacing: .16em; }
+    .answer-cell.revealed { border-color: #ffffff; background: var(--revealed); }
     .choice {
       width: 100%; padding: 0 5px; color: var(--ink); background: var(--surface-raised);
-      font-size: clamp(18px, 3.3vh, 24px); font-weight: 650; cursor: pointer;
+      font-size: clamp(28px, 6vh, 48px); font-weight: 650; cursor: pointer; position: relative;
       touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     }
-    .choice.no-tone { color: var(--gold); }
-    .choice.correct { color: var(--green); border-color: #397451; background: var(--green-soft); }
-    .choice.incorrect { color: var(--red); border-color: #7d3c37; background: var(--red-soft); }
+    .choice.no-tone { color: var(--neutral); }
+    .choice.correct { color: var(--accent); border-color: #ffffff; background: var(--revealed); }
+    .choice.incorrect { color: var(--wrong-ink); border-color: #ffffff; background: var(--wrong-surface); }
+    .choice.correct::after, .choice.incorrect::after {
+      position: absolute; right: 14px; font: 600 16px/1 system-ui, sans-serif;
+    }
+    .choice.correct::after { content: "✓" / ""; }
+    .choice.incorrect::after { content: "×" / ""; }
+    .choice.incorrect { border-style: dashed; }
     .choice:disabled { cursor: default; }
+    .choice:disabled:not(.correct):not(.incorrect) { color: var(--muted); }
     .choice-row { display: contents; }
     .choice-row.single .choice, .single-cell { grid-column: 1 / -1; }
     @media (max-height: 650px) {
@@ -92,56 +99,124 @@
     </section>
   </main>
   <script>
+    // Standard Mainland Mandarin tones. Neutral syllables are 0.
     const words = [
-      { h: "妈", p: ["ma"], t: [1] }, { h: "麻", p: ["ma"], t: [2] }, { h: "马", p: ["ma"], t: [3] }, { h: "骂", p: ["ma"], t: [4] }, { h: "吗", p: ["ma"], t: [0] },
-      { h: "书", p: ["shu"], t: [1] }, { h: "十", p: ["shi"], t: [2] }, { h: "水", p: ["shui"], t: [3] }, { h: "米", p: ["mi"], t: [3] }, { h: "面", p: ["mian"], t: [4] },
-      { h: "你好", p: ["ni", "hao"], t: [3, 3] }, { h: "中国", p: ["zhong", "guo"], t: [1, 2] }, { h: "朋友", p: ["peng", "you"], t: [2, 3] }, { h: "学生", p: ["xue", "sheng"], t: [2, 1] },
-      { h: "老师", p: ["lao", "shi"], t: [3, 1] }, { h: "天气", p: ["tian", "qi"], t: [1, 4] }, { h: "今天", p: ["jin", "tian"], t: [1, 1] }, { h: "明天", p: ["ming", "tian"], t: [2, 1] },
-      { h: "名字", p: ["ming", "zi"], t: [2, 0] }, { h: "再见", p: ["zai", "jian"], t: [4, 4] }, { h: "谢谢", p: ["xie", "xie"], t: [4, 0] }, { h: "喜欢", p: ["xi", "huan"], t: [3, 1] },
-      { h: "喝水", p: ["he", "shui"], t: [1, 3] }, { h: "吃饭", p: ["chi", "fan"], t: [1, 4] }, { h: "工作", p: ["gong", "zuo"], t: [1, 4] }, { h: "手机", p: ["shou", "ji"], t: [3, 1] },
-      { h: "电脑", p: ["dian", "nao"], t: [4, 3] }, { h: "学校", p: ["xue", "xiao"], t: [2, 4] }, { h: "医院", p: ["yi", "yuan"], t: [1, 4] }, { h: "北京", p: ["bei", "jing"], t: [3, 1] },
-      { h: "上海", p: ["shang", "hai"], t: [4, 3] }, { h: "深圳", p: ["shen", "zhen"], t: [1, 4] }, { h: "名字", p: ["ming", "zi"], t: [2, 0] }, { h: "很好", p: ["hen", "hao"], t: [3, 3] },
-      { h: "可以", p: ["ke", "yi"], t: [3, 3] }, { h: "不要", p: ["bu", "yao"], t: [2, 4] }, { h: "多少", p: ["duo", "shao"], t: [1, 3] }, { h: "什么", p: ["shen", "me"], t: [2, 0] },
-      { h: "现在", p: ["xian", "zai"], t: [4, 4] }, { h: "觉得", p: ["jue", "de"], t: [2, 0] }, { h: "学习", p: ["xue", "xi"], t: [2, 2] }, { h: "工作", p: ["gong", "zuo"], t: [1, 4] },
-      { h: "早上", p: ["zao", "shang"], t: [3, 4] }, { h: "晚上", p: ["wan", "shang"], t: [3, 4] }, { h: "咖啡", p: ["ka", "fei"], t: [1, 1] }, { h: "水果", p: ["shui", "guo"], t: [3, 3] },
-      { h: "好吃", p: ["hao", "chi"], t: [3, 1] }, { h: "漂亮", p: ["piao", "liang"], t: [4, 4] }, { h: "知道", p: ["zhi", "dao"], t: [1, 4] }, { h: "准备", p: ["zhun", "bei"], t: [3, 4] },
-      { h: "回答", p: ["hui", "da"], t: [2, 2] }, { h: "练习", p: ["lian", "xi"], t: [4, 2] }, { h: "声音", p: ["sheng", "yin"], t: [1, 1] }, { h: "开始", p: ["kai", "shi"], t: [1, 3] },
-      { h: "结束", p: ["jie", "shu"], t: [2, 4] }, { h: "问题", p: ["wen", "ti"], t: [4, 2] }, { h: "汉语", p: ["han", "yu"], t: [4, 3] }, { h: "中文", p: ["zhong", "wen"], t: [1, 2] },
-      { h: "颜色", p: ["yan", "se"], t: [2, 4] }, { h: "衣服", p: ["yi", "fu"], t: [1, 0] }, { h: "东西", p: ["dong", "xi"], t: [1, 0] }, { h: "休息", p: ["xiu", "xi"], t: [1, 0] },
-      { h: "意思", p: ["yi", "si"], t: [4, 0] }, { h: "办法", p: ["ban", "fa"], t: [4, 3] }, { h: "名字", p: ["ming", "zi"], t: [2, 0] }, { h: "电影", p: ["dian", "ying"], t: [4, 3] },
-      { h: "音乐", p: ["yin", "yue"], t: [1, 4] }, { h: "运动", p: ["yun", "dong"], t: [4, 4] }, { h: "身体", p: ["shen", "ti"], t: [1, 3] }, { h: "眼睛", p: ["yan", "jing"], t: [3, 1] },
-      { h: "耳朵", p: ["er", "duo"], t: [3, 0] }, { h: "天气", p: ["tian", "qi"], t: [1, 4] }, { h: "周末", p: ["zhou", "mo"], t: [1, 4] }, { h: "生日", p: ["sheng", "ri"], t: [1, 4] },
-      { h: "火车", p: ["huo", "che"], t: [3, 1] }, { h: "机场", p: ["ji", "chang"], t: [1, 3] }, { h: "地铁", p: ["di", "tie"], t: [4, 3] }, { h: "行李", p: ["xing", "li"], t: [2, 3] },
-      { h: "买单", p: ["mai", "dan"], t: [3, 1] }, { h: "牛奶", p: ["niu", "nai"], t: [2, 3] }, { h: "苹果", p: ["ping", "guo"], t: [2, 3] }, { h: "茶水", p: ["cha", "shui"], t: [2, 3] },
-      { h: "雨伞", p: ["yu", "san"], t: [3, 3] }, { h: "房间", p: ["fang", "jian"], t: [2, 1] }, { h: "公司", p: ["gong", "si"], t: [1, 1] }, { h: "同事", p: ["tong", "shi"], t: [2, 4] }
+      ["龛", [1]],
+      ["瓯", [1]],
+      ["匾", [3]],
+      ["黍", [3]],
+      ["瓮", [4]],
+      ["壑", [4]],
+      ["砾", [4]],
+      ["沼", [3]],
+      ["泓", [2]],
+      ["岬", [3]],
+      ["椽", [2]],
+      ["铆", [3]],
+      ["翎", [2]],
+      ["岑", [2]],
+      ["缄默", [1,4]],
+      ["嶙峋", [2,2]],
+      ["蹒跚", [2,1]],
+      ["步履", [4,3]],
+      ["晦涩", [4,4]],
+      ["斡旋", [4,2]],
+      ["陡峭", [3,4]],
+      ["倏忽", [1,1]],
+      ["踉跄", [4,4]],
+      ["踟蹰", [2,2]],
+      ["蜷缩", [2,1]],
+      ["窟窿", [1,0]],
+      ["哆嗦", [1,0]],
+      ["葫芦", [2,0]],
+      ["疙瘩", [1,0]],
+      ["嘀咕", [2,0]],
+      ["脑袋", [3,0]],
+      ["念叨", [4,0]],
+      ["闹腾", [4,0]],
+      ["峥嵘", [1,2]],
+      ["戈壁", [1,4]],
+      ["冰雹", [1,2]],
+      ["沟壑", [1,4]],
+      ["苔藓", [2,3]],
+      ["芦苇", [2,3]],
+      ["鸬鹚", [2,2]],
+      ["鸿鹄", [2,2]],
+      ["鳞片", [2,4]],
+      ["浅滩", [3,1]],
+      ["琥珀", [3,4]],
+      ["荆棘", [1,2]],
+      ["瓦砾", [3,4]],
+      ["峡谷", [2,3]],
+      ["苍穹", [1,2]],
+      ["霓虹", [2,2]],
+      ["帷幕", [2,4]],
+      ["桅杆", [2,1]],
+      ["墨砚", [4,4]],
+      ["青蒿", [1,1]],
+      ["蒿草", [1,3]],
+      ["手杖", [3,4]],
+      ["稻穗", [4,4]],
+      ["旷野", [4,3]],
+      ["犄角", [1,3]],
+      ["篝火", [1,3]],
+      ["柚木", [4,4]],
+      ["煤渣", [2,1]],
+      ["茅檐", [2,2]],
+      ["旌旗", [1,2]],
+      ["胭脂", [1,1]],
+      ["绸缎", [2,4]],
+      ["纺锤", [3,2]],
+      ["釉彩", [4,3]],
+      ["冶炼", [3,4]],
+      ["熔炉", [2,2]],
+      ["戍卫", [4,4]],
+      ["雾凇", [4,1]],
+      ["泥沼", [2,3]],
+      ["藤蔓", [2,4]],
+      ["皱褶", [4,3]],
+      ["镌刻", [1,4]],
+      ["秸秆", [1,3]],
+      ["涟漪", [2,1]],
+      ["涡流", [1,2]],
+      ["汲取", [2,3]],
+      ["迂回", [1,2]],
+      ["逡巡", [1,2]],
+      ["俯瞰", [3,4]],
+      ["瞥见", [1,4]],
+      ["凝眸", [2,2]],
+      ["酝酿", [4,4]],
+      ["揣测", [3,4]],
+      ["缜密", [3,4]],
+      ["绵亘", [2,4]],
+      ["盘桓", [2,2]],
+      ["蹉跎", [1,2]],
+      ["踯躅", [2,2]],
+      ["惆怅", [2,4]],
+      ["孑然", [2,2]],
+      ["恻隐", [4,3]],
+      ["羁绊", [1,4]],
+      ["颓靡", [2,3]],
+      ["嗫嚅", [4,2]],
+      ["喑哑", [1,3]]
     ];
-    const toneMarks = { a: ["ā", "á", "ǎ", "à"], e: ["ē", "é", "ě", "è"], i: ["ī", "í", "ǐ", "ì"], o: ["ō", "ó", "ǒ", "ò"], u: ["ū", "ú", "ǔ", "ù"], "ü": ["ǖ", "ǘ", "ǚ", "ǜ"] };
+    const tones = [1, 2, 3, 4, 0];
+    const marks = {1: "ˉ", 2: "ˊ", 3: "ˇ", 4: "ˋ", 0: "·"};
+    const toneNames = {1: "first tone", 2: "second tone", 3: "third tone", 4: "fourth tone", 0: "neutral tone"};
     const $ = (id) => document.getElementById(id);
-    let current = null;
-    let previousIndex = -1;
-    let answers = [];
-    let timers = [];
-    let audioContext = null;
+    let deck = [];
+    let current, answers;
+    let round = 0;
+    let checking = false;
+    let speechVersion = 0;
+    let speechTimer, roundTimer, utterance;
+    let audioContext;
     let soundEnabled = false;
-
-    function pinyinFor(base, tone) {
-      if (!tone) return base;
-      let normalized = base.replace(/v/g, "ü");
-      let at = -1;
-      for (const vowel of ["a", "e"]) { const i = normalized.indexOf(vowel); if (i >= 0) { at = i; break; } }
-      if (at < 0 && normalized.includes("ou")) at = normalized.indexOf("o");
-      if (at < 0) for (let i = normalized.length - 1; i >= 0; i--) { if ("aiouü".includes(normalized[i])) { at = i; break; } }
-      if (at < 0) return base;
-      const vowel = normalized[at];
-      return normalized.slice(0, at) + toneMarks[vowel][tone - 1] + normalized.slice(at + 1);
-    }
-
-    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
     function unlockAudio() {
+      soundEnabled = true;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
-      if (audioContext?.state === "suspended") audioContext.resume();
-      soundEnabled = true;
+      if (audioContext?.state === "suspended") audioContext.resume().catch(() => {});
     }
     function playFeedback(success) {
       if (!audioContext) return;
@@ -167,113 +242,130 @@
         note(105, now, 0.17, "square", 0.12);
       }
     }
-    function speakWord() {
-      if (!current || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(current.h);
-      utterance.lang = "zh-CN";
-      utterance.rate = 1;
-      const voices = window.speechSynthesis.getVoices();
-      const chineseVoice = voices.find((voice) => /^zh(-|_)?(CN|Hans)/i.test(voice.lang)) || voices.find((voice) => /^zh/i.test(voice.lang));
-      if (chineseVoice) utterance.voice = chineseVoice;
-      window.speechSynthesis.speak(utterance);
+
+    function cancelSpeech() {
+      ++speechVersion;
+      clearTimeout(speechTimer);
+      utterance = null;
+      window.speechSynthesis?.cancel();
     }
-    function randomIndex() {
-      if (words.length < 2) return 0;
-      let index;
-      do { index = Math.floor(Math.random() * words.length); } while (index === previousIndex);
-      return index;
+    function speakWord(done) {
+      cancelSpeech();
+      const engine = window.speechSynthesis;
+      const version = speechVersion;
+      function finish() {
+        if (version !== speechVersion) return;
+        cancelSpeech();
+        done?.();
+      }
+      if (!engine || !("SpeechSynthesisUtterance" in window)) { finish(); return; }
+      const speech = new SpeechSynthesisUtterance(current[0]);
+      utterance = speech;
+      speech.lang = "zh-CN";
+      speech.rate = 1;
+      const voices = engine.getVoices();
+      const voice = voices.find(v => /^zh(-|_)?(CN|Hans)/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+      if (voice) speech.voice = voice;
+      speech.onend = speech.onerror = finish;
+      // Some browsers never send an event when speech is unavailable.
+      speechTimer = setTimeout(finish, 9000);
+      try { engine.speak(utterance); } catch { finish(); }
     }
-    function shuffledTones() { return [1, 2, 3, 4, 0]; }
-    function createButton(base, tone, column) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `choice${tone === 0 ? " no-tone" : ""}`;
-      button.textContent = pinyinFor(base, tone);
-      button.setAttribute("aria-label", `${button.textContent}, ${tone === 0 ? "no tone mark" : ["", "first", "second", "third", "fourth"][tone] + " tone"}`);
-      button.dataset.tone = String(tone);
-      button.dataset.column = String(column);
-      button.addEventListener("click", () => chooseTone(column, tone, button));
-      return button;
+    function nextItem() {
+      if (!deck.length) {
+        deck = [...words];
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+        if (deck.at(-1) === current) [deck[0], deck[deck.length - 1]] = [deck.at(-1), deck[0]];
+      }
+      return deck.pop();
+    }
+    function cell(container, className, value) {
+      const element = document.createElement("div");
+      element.className = className;
+      element.textContent = value;
+      $(container).append(element);
+      return element;
     }
     function newWord(shouldSpeak = true) {
-      clearTimers();
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      previousIndex = words.indexOf(current);
-      current = words[randomIndex()];
-      answers = current.p.map(() => false);
-      const two = current.p.length === 2;
+      ++round;
+      clearTimeout(roundTimer);
+      cancelSpeech();
+      checking = false;
+      $("listen-button").disabled = false;
+      current = nextItem();
+      const [word, targetTones] = current;
+      answers = targetTones.map(() => null);
+      const two = targetTones.length === 2;
       $("tone-grid").style.setProperty("--cols", two ? "2" : "1");
-      $("characters").replaceChildren();
-      [...current.h].forEach((character) => {
-        const cell = document.createElement("div");
-        cell.className = `char-cell${two ? "" : " single"}`;
+      for (const id of ["characters", "answer-cells", "choices"]) $(id).replaceChildren();
+      [...word].forEach((character, index) => {
+        const charCell = cell("characters", "char-cell", "");
         const hanzi = document.createElement("span");
         hanzi.className = "hanzi";
         hanzi.textContent = character;
-        cell.append(hanzi);
-        $("characters").append(cell);
+        charCell.append(hanzi);
+        const answer = cell("answer-cells", "answer-cell hidden", "••••");
+        answer.dataset.answer = String(index);
+        answer.setAttribute("aria-label", "Tone hidden");
       });
-      $("answer-cells").replaceChildren();
-      current.p.forEach((_, index) => {
-        const cell = document.createElement("div");
-        cell.className = "answer-cell hidden";
-        cell.textContent = "••••";
-        cell.setAttribute("aria-label", "Pinyin hidden");
-        cell.dataset.answer = String(index);
-        $("answer-cells").append(cell);
-      });
-      $("choices").replaceChildren();
-      const columns = current.p.map((base, index) => ({ base, index, tones: shuffledTones() }));
-      for (let row = 0; row < 5; row++) {
-        const rowGroup = document.createElement("div");
-        rowGroup.className = `choice-row${two ? "" : " single"}`;
-        for (const col of columns) {
-          const button = createButton(col.base, col.tones[row], col.index);
-          rowGroup.append(button);
-        }
-        $("choices").append(rowGroup);
+      for (const tone of tones) {
+        const row = cell("choices", `choice-row${two ? "" : " single"}`, "");
+        targetTones.forEach((_, column) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice";
+          button.disabled = !soundEnabled;
+          button.textContent = marks[tone];
+          button.dataset.tone = String(tone);
+          button.dataset.column = String(column);
+          button.setAttribute("aria-label", two ? `Syllable ${column + 1}, ${toneNames[tone]}` : toneNames[tone]);
+          button.addEventListener("click", () => chooseTone(column, tone, button));
+          row.append(button);
+        });
       }
-      if (shouldSpeak && soundEnabled) {
-        const delay = setTimeout(speakWord, 90);
-        timers.push(delay);
-      }
+      if (shouldSpeak && soundEnabled) speakWord();
+    }
+    function reveal(column) {
+      const tone = current[1][column];
+      const answer = $("answer-cells").querySelector(`[data-answer="${column}"]`);
+      answer.className = "answer-cell revealed";
+      answer.textContent = marks[tone];
+      answer.setAttribute("aria-label", `Correct tone: ${toneNames[tone]}`);
+      const right = $("choices").querySelector(`button[data-column="${column}"][data-tone="${tone}"]`);
+      right.classList.add("correct");
+      $("choices").querySelectorAll(`button[data-column="${column}"]`).forEach(button => { button.disabled = true; });
     }
     function chooseTone(column, tone, button) {
-      if (answers[column]) return;
+      if (checking || answers[column] !== null) return;
       unlockAudio();
-      const correctTone = current.t[column];
-      if (tone === correctTone) {
-        answers[column] = true;
-        button.classList.add("correct");
-        button.disabled = true;
-        playFeedback(true);
-        const answer = $("answer-cells").querySelector(`[data-answer="${column}"]`);
-        answer.className = "answer-cell revealed";
-        answer.textContent = pinyinFor(current.p[column], correctTone);
-        answer.setAttribute("aria-label", `Pinyin: ${answer.textContent}`);
-        [...$("choices").querySelectorAll(`button[data-column="${column}"]`)].forEach((item) => { if (item !== button) item.disabled = true; });
-        if (answers.every(Boolean)) {
-          timers.push(setTimeout(() => newWord(true), 170));
-        }
-      } else {
-        button.classList.add("incorrect");
-        button.setAttribute("aria-label", `${button.textContent}, try another tone`);
-        playFeedback(false);
-        current.p.forEach((base, index) => {
-          const answer = $("answer-cells").querySelector(`[data-answer="${index}"]`);
-          answer.className = "answer-cell revealed";
-          answer.textContent = pinyinFor(base, current.t[index]);
-          answer.setAttribute("aria-label", `Pinyin: ${answer.textContent}`);
-          const rightChoice = $("choices").querySelector(`button[data-column="${index}"][data-tone="${current.t[index]}"]`);
-          rightChoice?.classList.add("correct");
+      answers[column] = tone;
+      const correct = tone === current[1][column];
+      if (!correct) button.classList.add("incorrect");
+      reveal(column);
+      if (correct && answers.some(value => value === null)) return;
+      checking = true;
+      $("listen-button").disabled = true;
+      current[1].forEach((_, index) => reveal(index));
+      cancelSpeech();
+      try { playFeedback(correct); } catch { /* Speech still works without feedback audio. */ }
+      const checkingRound = round;
+      roundTimer = setTimeout(() => {
+        if (checkingRound !== round) return;
+        speakWord(() => {
+          if (checkingRound === round) {
+            roundTimer = setTimeout(() => { if (checkingRound === round) newWord(true); }, 150);
+          }
         });
-        $("choices").querySelectorAll("button").forEach((item) => { item.disabled = true; });
-        timers.push(setTimeout(() => newWord(true), 230));
-      }
+      }, 250);
     }
     $("listen-button").addEventListener("click", () => {
+      if (checking) return;
+      const starting = !soundEnabled;
       unlockAudio();
+      if (starting) $("choices").querySelectorAll("button").forEach(button => { button.disabled = false; });
       speakWord();
     });
     $("skip-button").addEventListener("click", () => newWord(true));
