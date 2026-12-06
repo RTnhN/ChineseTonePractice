@@ -34,7 +34,9 @@
     .toolbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; min-height: 44px; gap: 8px; }
     .brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
     .brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #000000; background: var(--accent); font: 19px "Noto Serif SC", "Songti SC", serif; }
-    .head-actions { display: flex; gap: 7px; }
+    .head-actions { display: flex; min-width: 0; gap: 7px; }
+    .voice-picker { max-width: min(36vw, 170px); padding: 0 6px; text-overflow: ellipsis; }
+    @media (max-width: 415px) { .brand > span:last-child { display: none; } }
     .tool-button { min-height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); font-size: 14px; font-weight: 650; cursor: pointer; touch-action: manipulation; }
     .tool-button.primary { color: #000000; border-color: var(--accent); background: var(--accent); }
     .tool-button:active, .choice:active { transform: scale(.985); }
@@ -88,6 +90,9 @@
     <header class="toolbar">
       <div class="brand"><span class="brand-mark" aria-hidden="true">声</span><span>Mandarin tones</span></div>
       <div class="head-actions">
+        <select id="voice-picker" class="tool-button voice-picker" aria-label="Mandarin voice" title="Select a voice, then tap Listen to hear it.">
+          <option value="">Voice: Auto</option>
+        </select>
         <button id="listen-button" class="tool-button primary" type="button">Listen</button>
         <button id="skip-button" class="tool-button" type="button">Skip</button>
       </div>
@@ -212,6 +217,48 @@
     let speechTimer, roundTimer, utterance;
     let audioContext;
     let soundEnabled = false;
+    const picker = $("voice-picker");
+    const voiceKey = "mandarin-voice";
+    let selectedVoice = "";
+    let mandarinVoices = [];
+    try { selectedVoice = window.localStorage.getItem(voiceKey) || ""; } catch {}
+
+    function refreshVoicePicker() {
+      const engine = window.speechSynthesis;
+      const normalize = (value) => value.toLowerCase().replace(/_/g, "-");
+      const labels = new Set();
+      mandarinVoices = (engine?.getVoices() || []).filter(voice => {
+        const lang = normalize(voice.lang);
+        if (/cantonese|yue\b|廣東話|广东话|粵語|粤语/i.test(voice.name) ||
+            !/^(?:zh|cmn)(?:-|$)/.test(lang) || /(?:^|-)yue(?:-|$)/.test(lang)) return false;
+        if ((/(?:^|-)(hk|mo)(?:-|$)/.test(lang) || /hong kong|macau/i.test(voice.name)) &&
+            !/(?:^|-)cmn(?:-|$)/.test(lang) && !/mandarin|普通话|普通話|國語|国语/i.test(voice.name)) return false;
+        if (!voice.voiceURI || labels.has(voice.voiceURI)) return false;
+        labels.add(voice.voiceURI);
+        return true;
+      });
+      const auto = document.createElement("option");
+      auto.value = "";
+      auto.textContent = mandarinVoices.length ? "Voice: Auto" : "Voice: System default";
+      const options = mandarinVoices.map(voice => {
+        const option = document.createElement("option");
+        option.value = voice.voiceURI;
+        option.textContent = `${voice.name} (${voice.lang})`;
+        return option;
+      });
+      picker.replaceChildren(auto, ...options);
+      picker.value = mandarinVoices.some(voice => voice.voiceURI === selectedVoice) ? selectedVoice : "";
+      picker.disabled = checking || !mandarinVoices.length;
+      picker.title = mandarinVoices.length ? "Select a voice, then tap Listen to hear it." :
+        "Your browser hasn't listed a Mandarin voice. The quiz will use its system default.";
+    }
+
+    picker.addEventListener("change", () => {
+      selectedVoice = picker.value;
+      try { window.localStorage.setItem(voiceKey, selectedVoice); } catch {}
+    });
+    window.speechSynthesis?.addEventListener?.("voiceschanged", refreshVoicePicker);
+    refreshVoicePicker();
     function unlockAudio() {
       soundEnabled = true;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -263,9 +310,13 @@
       utterance = speech;
       speech.lang = "zh-CN";
       speech.rate = 1;
-      const voices = engine.getVoices();
-      const voice = voices.find(v => /^zh(-|_)?(CN|Hans)/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
-      if (voice) speech.voice = voice;
+      if (!mandarinVoices.length) refreshVoicePicker();
+      const voice = mandarinVoices.find(v => v.voiceURI === selectedVoice) ||
+        mandarinVoices.find(v => /^(zh|cmn)[-_](hans|cn)([-_]|$)/i.test(v.lang)) || mandarinVoices[0];
+      if (voice) {
+        speech.voice = voice;
+        speech.lang = voice.lang;
+      }
       speech.onend = speech.onerror = finish;
       // Some browsers never send an event when speech is unavailable.
       speechTimer = setTimeout(finish, 9000);
@@ -295,6 +346,7 @@
       cancelSpeech();
       checking = false;
       $("listen-button").disabled = false;
+      picker.disabled = !mandarinVoices.length;
       current = nextItem();
       const [word, targetTones] = current;
       answers = targetTones.map(() => null);
@@ -348,6 +400,7 @@
       if (correct && answers.some(value => value === null)) return;
       checking = true;
       $("listen-button").disabled = true;
+      picker.disabled = true;
       current[1].forEach((_, index) => reveal(index));
       cancelSpeech();
       try { playFeedback(correct); } catch { /* Speech still works without feedback audio. */ }
